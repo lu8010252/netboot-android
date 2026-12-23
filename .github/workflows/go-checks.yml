@@ -1,0 +1,41 @@
+name: Go checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit to check
+        required: false
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: core-go/go.mod
+          cache-dependency-path: core-go/go.sum
+
+      - name: gofmt and go vet
+        working-directory: core-go
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt required for: $unformatted"
+            exit 1
+          fi
+          go vet ./...
+
+      - name: go test -race
+        working-directory: core-go
+        run: go test -race ./...
